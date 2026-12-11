@@ -1,0 +1,51 @@
+
+name: Deploy React Frontend to Azure
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/deploy-frontend.yml'
+
+  workflow_dispatch:
+
+env:
+  AZURE_WEBAPP_NAME: entra-login-web-akshay
+  NODE_VERSION: '22'
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      # Download the source code from GitHub.
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Install Node.js.
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # Install exact dependencies.
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      # Build the React application.
+      - name: Build frontend
+        working-directory: frontend
+        run: npm run build
+
+      # Deploy the Vite production files to Azure.
+      - name: Deploy to Azure App Service
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ env.AZURE_WEBAPP_NAME }}
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE_FRONTEND }}
+          package: ./frontend/dist
