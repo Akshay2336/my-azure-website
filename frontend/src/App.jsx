@@ -7,7 +7,6 @@ import { loginRequest, apiRequest } from "./auth/authConfig";
 import "./App.css";
 
 // Backend API URL.
-c// Deployed ASP.NET Core backend on Azure.
 const API_URL = "https://entra-login-api-akshay-cfaed8argxepavcw.indiasouthcentral-01.azurewebsites.net";
 
 function App() {
