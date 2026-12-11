@@ -1,0 +1,52 @@
+
+name: Deploy ASP.NET Core Backend to Azure
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'Backend/**'
+      - '.github/workflows/deploy-backend.yml'
+
+  workflow_dispatch:
+
+env:
+  AZURE_WEBAPP_NAME: entra-login-api-akshay
+  DOTNET_VERSION: '11.0.x'
+  PROJECT_PATH: Backend/Backend.csproj
+
+jobs:
+  build-and-deploy:
+    runs-on: windows-latest
+
+    steps:
+      # Download source code from GitHub.
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Install the .NET SDK.
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      # Restore project dependencies.
+      - name: Restore dependencies
+        run: dotnet restore ${{ env.PROJECT_PATH }}
+
+      # Build the backend.
+      - name: Build backend
+        run: dotnet build ${{ env.PROJECT_PATH }} --configuration Release --no-restore
+
+      # Publish the backend.
+      - name: Publish backend
+        run: dotnet publish ${{ env.PROJECT_PATH }} --configuration Release --output ./publish --no-build
+
+      # Deploy the published files to Azure App Service.
+      - name: Deploy to Azure App Service
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ env.AZURE_WEBAPP_NAME }}
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          package: ./publish
