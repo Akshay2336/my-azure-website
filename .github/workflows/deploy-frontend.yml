@@ -1,5 +1,4 @@
 
-
 name: Deploy React Frontend to Azure
 
 on:
@@ -40,8 +39,8 @@ jobs:
 
       # Build React using Microsoft Entra configuration.
       - name: Build frontend
-        working-directory: frontend       
-          env:
+        working-directory: frontend
+        env:
           VITE_ENTRA_CLIENT_ID: 5b253eb8-7449-484c-9409-6e1c6a57711f
           VITE_ENTRA_TENANT_ID: 190be22c-f4c7-46f7-b7cb-48ddfcd038e2
           VITE_ENTRA_API_CLIENT_ID: 9053b641-c292-4b6f-91f8-7002e241bcd2
