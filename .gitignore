@@ -1,0 +1,20 @@
+# .NET generated files
+**/bin/
+**/obj/
+**/publish/
+
+# Deployment files
+**/backend-deploy.zip
+*.PublishSettings
+
+# Environment files
+**/.env
+**/.env.*
+!**/.env.example
+
+# Development configuration
+**/appsettings.Development.json
+
+# IDE files
+.vs/
+.vscode/
