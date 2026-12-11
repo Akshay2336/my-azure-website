@@ -1,0 +1,98 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Azure Website</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #0078d4, #512bd4);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+        }
+
+        .container {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.12);
+            padding: 50px 35px;
+            border-radius: 15px;
+            max-width: 550px;
+            width: 90%;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        h1 {
+            font-size: 36px;
+            margin-bottom: 20px;
+        }
+
+        p {
+            font-size: 17px;
+            line-height: 1.6;
+            margin-bottom: 25px;
+        }
+
+        button {
+            background: white;
+            color: #0078d4;
+            border: none;
+            padding: 13px 28px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #e5e5e5;
+        }
+
+        footer {
+            margin-top: 30px;
+            font-size: 13px;
+            opacity: 0.8;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <h1>Welcome to My Website!</h1>
+
+        <p>
+            Hello Everyone! 👋
+            <br>
+            This website is hosted using
+            Microsoft Azure Blob Storage.
+        </p>
+
+        <button onclick="showMessage()">
+            Click Me
+        </button>
+
+        <footer>
+            Powered by Microsoft Azure ☁️
+        </footer>
+    </div>
+
+    <script>
+        function showMessage() {
+            alert("Congratulations! Your Azure website is working!");
+        }
+    </script>
+
+</body>
+</html>

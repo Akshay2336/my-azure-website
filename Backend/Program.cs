@@ -1,0 +1,127 @@
+
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Identity.Web;
+using System.Security.Claims;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// --------------------------------------------------
+// 1. Configure Microsoft Entra ID authentication
+// --------------------------------------------------
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddMicrosoftIdentityWebApi(
+        builder.Configuration.GetSection("AzureAd"));
+
+// --------------------------------------------------
+// 2. Configure authorization
+// --------------------------------------------------
+builder.Services.AddAuthorization(options =>
+{
+    // Only two specific Entra ID users can access the API.
+    options.AddPolicy("OnlyTwoUsers", policy =>
+    {
+        policy.RequireAuthenticatedUser();
+
+     policy.RequireAssertion(context =>
+{
+    // Read the Object ID from the authenticated user's token.
+   // Read Object ID using the claim name present in your token.
+var objectId = context.User.FindFirst(
+    "http://schemas.microsoft.com/identity/claims/objectidentifier"
+)?.Value;
+
+    // Print the received Object ID in the backend terminal.
+    Console.WriteLine($"Received Object ID: {objectId}");
+
+    var allowedUsers = new[]
+    {
+        "94fe4c3e-918d-4e07-83a0-52da164e1936",
+        "a2ba9e8e-304b-4163-8f1d-df7e20a5df0b"
+    };
+
+    return allowedUsers.Contains(
+        objectId,
+        StringComparer.OrdinalIgnoreCase);
+});
+    });
+});
+
+// --------------------------------------------------
+// 3. Configure CORS for React frontend
+// --------------------------------------------------
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowReact", policy =>
+    {
+        policy
+            .WithOrigins("http://localhost:5173")
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
+});
+
+// --------------------------------------------------
+// 4. Configure OpenAPI
+// --------------------------------------------------
+builder.Services.AddOpenApi();
+
+var app = builder.Build();
+
+// --------------------------------------------------
+// 5. Configure HTTP request pipeline
+// --------------------------------------------------
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+}
+
+// CORS must execute before authentication and authorization.
+app.UseCors("AllowReact");
+
+// Redirect HTTP requests to HTTPS only if configured.
+app.UseHttpsRedirection();
+
+// Validate incoming Microsoft Entra ID access tokens.
+app.UseAuthentication();
+
+// Apply authorization rules.
+app.UseAuthorization();
+
+// --------------------------------------------------
+// 6. Public endpoint
+// --------------------------------------------------
+// Anyone can access this endpoint.
+app.MapGet("/", () =>
+{
+    return Results.Ok(new
+    {
+        Message = "Entra Login API is running."
+    });
+});
+
+// --------------------------------------------------
+// 7. Protected profile endpoint
+// --------------------------------------------------
+// Only the two allowed authenticated users can access it.
+app.MapGet("/api/profile", (ClaimsPrincipal user) =>
+{
+    // Read all claims from the validated access token.
+    var claims = user.Claims.Select(claim => new
+    {
+        Type = claim.Type,
+        Value = claim.Value
+    });
+
+    return Results.Ok(new
+    {
+        Message = "Authentication successful!",
+        Claims = claims
+    });
+})
+.RequireAuthorization("OnlyTwoUsers");
+
+// --------------------------------------------------
+// 8. Start the application
+// --------------------------------------------------
+app.Run();

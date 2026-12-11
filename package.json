@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "@azure/msal-browser": "^5.31.1",
+    "@azure/msal-react": "^5.9.0"
+  }
+}
