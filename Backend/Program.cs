@@ -23,27 +23,28 @@ builder.Services.AddAuthorization(options =>
     {
         policy.RequireAuthenticatedUser();
 
-     policy.RequireAssertion(context =>
-{
-    // Read the Object ID from the authenticated user's token.
-   // Read Object ID using the claim name present in your token.
-var objectId = context.User.FindFirst(
-    "http://schemas.microsoft.com/identity/claims/objectidentifier"
-)?.Value;
+        policy.RequireAssertion(context =>
+        {
+            // Read the Object ID from the authenticated user's token.
+            var objectId = context.User.FindFirst(
+                "http://schemas.microsoft.com/identity/claims/objectidentifier"
+            )?.Value;
 
-    // Print the received Object ID in the backend terminal.
-    Console.WriteLine($"Received Object ID: {objectId}");
+            // Print the received Object ID in the backend terminal.
+            Console.WriteLine($"Received Object ID: {objectId}");
 
-    var allowedUsers = new[]
-    {
-        "94fe4c3e-918d-4e07-83a0-52da164e1936",
-        "a2ba9e8e-304b-4163-8f1d-df7e20a5df0b"
-    };
+            // Object IDs of the two allowed Entra ID users.
+            var allowedUsers = new[]
+            {
+                "94fe4c3e-918d-4e07-83a0-52da164e1936",
+                "a2ba9e8e-304b-4163-8f1d-df7e20a5df0b"
+            };
 
-    return allowedUsers.Contains(
-        objectId,
-        StringComparer.OrdinalIgnoreCase);
-});
+            // Allow access only to these two users.
+            return allowedUsers.Contains(
+                objectId,
+                StringComparer.OrdinalIgnoreCase);
+        });
     });
 });
 
@@ -55,7 +56,13 @@ builder.Services.AddCors(options =>
     options.AddPolicy("AllowReact", policy =>
     {
         policy
-            .WithOrigins("http://localhost:5173")
+            .WithOrigins(
+                // Local React frontend.
+                "http://localhost:5173",
+
+                // Deployed React frontend on Azure.
+                "https://entra-login-web-akshay-ghbagzdpdkekbyfz.indiasouthcentral-01.azurewebsites.net"
+            )
             .AllowAnyHeader()
             .AllowAnyMethod();
     });
@@ -79,7 +86,7 @@ if (app.Environment.IsDevelopment())
 // CORS must execute before authentication and authorization.
 app.UseCors("AllowReact");
 
-// Redirect HTTP requests to HTTPS only if configured.
+// Redirect HTTP requests to HTTPS.
 app.UseHttpsRedirection();
 
 // Validate incoming Microsoft Entra ID access tokens.
@@ -125,3 +132,4 @@ app.MapGet("/api/profile", (ClaimsPrincipal user) =>
 // 8. Start the application
 // --------------------------------------------------
 app.Run();
+
