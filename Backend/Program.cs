@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Identity.Web;
-using Microsoft.IdentityModel.Tokens;
 using System.Security.Claims;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -11,42 +10,45 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddMicrosoftIdentityWebApi(
-        builder.Configuration.GetSection("AzureAd"),
-        options =>
-        {
-            // Tell ASP.NET Core which claim represents user roles.
-            options.TokenValidationParameters.RoleClaimType =
-                "http://schemas.microsoft.com/ws/2008/06/identity/claims/role";
-        });
+        builder.Configuration.GetSection("AzureAd"));
+
+// Configure the role claim used by ASP.NET Core.
+builder.Services.Configure<JwtBearerOptions>(
+    JwtBearerDefaults.AuthenticationScheme,
+    options =>
+    {
+        options.TokenValidationParameters.RoleClaimType =
+            "http://schemas.microsoft.com/ws/2008/06/identity/claims/role";
+    });
 
 // --------------------------------------------------
 // 2. Configure authorization
 // --------------------------------------------------
 builder.Services.AddAuthorization(options =>
 {
-    // Only the two specified Entra ID users can access
-    // endpoints protected by this policy.
+    // Only two specific Entra ID users can access the API.
     options.AddPolicy("OnlyTwoUsers", policy =>
     {
         policy.RequireAuthenticatedUser();
 
         policy.RequireAssertion(context =>
         {
-            // Read the authenticated user's Object ID.
+            // Read the Object ID from the authenticated user's token.
             var objectId = context.User.FindFirst(
                 "http://schemas.microsoft.com/identity/claims/objectidentifier"
             )?.Value;
 
+            // Print the received Object ID.
             Console.WriteLine($"Received Object ID: {objectId}");
 
-            // Allowed Entra ID user Object IDs.
+            // Object IDs of the two allowed Entra ID users.
             var allowedUsers = new[]
             {
                 "94fe4c3e-918d-4e07-83a0-52da164e1936",
                 "a2ba9e8e-304b-4163-8f1d-df7e20a5df0b"
             };
 
-            // Allow only these two users.
+            // Allow access only to these two users.
             return allowedUsers.Contains(
                 objectId,
                 StringComparer.OrdinalIgnoreCase);
@@ -63,7 +65,10 @@ builder.Services.AddCors(options =>
     {
         policy
             .WithOrigins(
+                // Local React frontend.
                 "http://localhost:5173",
+
+                // Deployed React frontend on Azure.
                 "https://entra-login-web-akshay-ghbagzdpdkekbyfz.indiasouthcentral-01.azurewebsites.net"
             )
             .AllowAnyHeader()
@@ -86,12 +91,16 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
+// CORS must execute before authentication and authorization.
 app.UseCors("AllowReact");
 
+// Redirect HTTP requests to HTTPS.
 app.UseHttpsRedirection();
 
+// Validate incoming Microsoft Entra ID access tokens.
 app.UseAuthentication();
 
+// Apply authorization rules.
 app.UseAuthorization();
 
 // --------------------------------------------------
@@ -108,9 +117,10 @@ app.MapGet("/", () =>
 // --------------------------------------------------
 // 7. Protected profile endpoint
 // --------------------------------------------------
-// Both allowed users can access their profile.
+// Only the two allowed authenticated users can access it.
 app.MapGet("/api/profile", (ClaimsPrincipal user) =>
 {
+    // Read all claims from the validated access token.
     var claims = user.Claims.Select(claim => new
     {
         Type = claim.Type,
@@ -128,7 +138,7 @@ app.MapGet("/api/profile", (ClaimsPrincipal user) =>
 // --------------------------------------------------
 // 8. Admin-only endpoint
 // --------------------------------------------------
-// Only users with the Admin role can access this.
+// Requires both an allowed user ID and Admin role.
 app.MapGet("/api/admin", () =>
 {
     return Results.Ok(new
@@ -144,7 +154,7 @@ app.MapGet("/api/admin", () =>
 // --------------------------------------------------
 // 9. Employee-only endpoint
 // --------------------------------------------------
-// Only users with the Employee role can access this.
+// Requires both an allowed user ID and Employee role.
 app.MapGet("/api/employee", () =>
 {
     return Results.Ok(new
