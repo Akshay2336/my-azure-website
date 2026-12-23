@@ -10,7 +10,7 @@ import "./App.css";
 const API_URL = "https://entra-login-api-akshay-cfaed8argxepavcw.indiasouthcentral-01.azurewebsites.net";
 
 // Chatbot configuration for local testing.
-const CHATBOT_SCRIPT_URL = "http://localhost:5173/chatbot.js";
+const CHATBOT_SCRIPT_URL = "https://chat-test-fawn.vercel.app/chatbot.js";
 const CHATBOT_PUBLIC_ID = "427fcef6-10d0-4ae1-bfa1-b3f1c762e672";
 
 function App() {
