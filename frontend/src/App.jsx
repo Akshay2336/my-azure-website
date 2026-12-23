@@ -11,7 +11,7 @@ const API_URL = "https://entra-login-api-akshay-cfaed8argxepavcw.indiasouthcentr
 
 // Chatbot configuration for local testing.
 const CHATBOT_SCRIPT_URL = "http://localhost:5173/chatbot.js";
-const CHATBOT_PUBLIC_ID = "9b2aa1de-d679-4461-bc30-89123a5b2a6f";
+const CHATBOT_PUBLIC_ID = "427fcef6-10d0-4ae1-bfa1-b3f1c762e672";
 
 function App() {
   const { instance, accounts } = useMsal();
