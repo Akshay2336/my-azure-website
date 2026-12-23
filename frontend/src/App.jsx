@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import axios from "axios";
 import { useIsAuthenticated, useMsal } from "@azure/msal-react";
 import { InteractionRequiredAuthError } from "@azure/msal-browser";
@@ -9,31 +9,48 @@ import "./App.css";
 // Backend API URL.
 const API_URL = "https://entra-login-api-akshay-cfaed8argxepavcw.indiasouthcentral-01.azurewebsites.net";
 
-function App() {
-  // Get MSAL authentication instance and accounts.
-  const { instance, accounts } = useMsal();
+// Chatbot configuration for local testing.
+const CHATBOT_SCRIPT_URL = "http://localhost:5173/chatbot.js";
+const CHATBOT_PUBLIC_ID = "3021f106-c78e-4b3a-bcb0-56faa95830fe";
 
-  // Check whether the user is authenticated.
+function App() {
+  const { instance, accounts } = useMsal();
   const isAuthenticated = useIsAuthenticated();
 
-  // Manage application state.
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [profile, setProfile] = useState(null);
 
-  // Get the currently active Microsoft account.
   const account = instance.getActiveAccount() || accounts[0];
 
-  // --------------------------------------------------
+  // Load the chatbot widget on the customer website.
+  useEffect(() => {
+    // Create the chatbot script element.
+    const script = document.createElement("script");
+
+    // Load the standalone widget from the chatbot application.
+    script.src = CHATBOT_SCRIPT_URL;
+    script.async = true;
+
+    // Pass the chatbot's Public ID to the widget.
+    script.dataset.chatbotId = CHATBOT_PUBLIC_ID;
+
+    // Add the script to the website.
+    document.body.appendChild(script);
+
+    // Remove the script when this component unmounts.
+    return () => {
+      script.remove();
+    };
+  }, []);
+
   // 1. Microsoft Login
-  // --------------------------------------------------
   const handleLogin = async () => {
     setLoading(true);
     setError("");
     setProfile(null);
 
     try {
-      // Redirect the user to Microsoft sign-in.
       await instance.loginRedirect(loginRequest);
     } catch (err) {
       console.error("Login failed:", err);
@@ -42,9 +59,7 @@ function App() {
     }
   };
 
-  // --------------------------------------------------
   // 2. Get API Access Token and Call Backend
-  // --------------------------------------------------
   const handleGetProfile = async () => {
     if (!account) {
       setError("No Microsoft account found. Please sign in again.");
@@ -59,13 +74,11 @@ function App() {
       let tokenResponse;
 
       try {
-        // First try to acquire the API token silently.
         tokenResponse = await instance.acquireTokenSilent({
           ...apiRequest,
           account,
         });
       } catch (silentError) {
-        // Request interactive authentication only when required.
         if (silentError instanceof InteractionRequiredAuthError) {
           tokenResponse = await instance.acquireTokenPopup({
             ...apiRequest,
@@ -76,16 +89,13 @@ function App() {
         }
       }
 
-      // Send the access token to the protected .NET API.
       const response = await axios.get(`${API_URL}/api/profile`, {
         headers: {
           Authorization: `Bearer ${tokenResponse.accessToken}`,
         },
       });
 
-      // Store the complete backend response.
       setProfile(response.data);
-
     } catch (err) {
       console.error("API request failed:", err);
 
@@ -105,9 +115,7 @@ function App() {
     }
   };
 
-  // --------------------------------------------------
   // 3. Microsoft Logout
-  // --------------------------------------------------
   const handleLogout = async () => {
     setLoading(true);
     setError("");
@@ -124,9 +132,7 @@ function App() {
     }
   };
 
-  // --------------------------------------------------
   // 4. Application UI
-  // --------------------------------------------------
   return (
     <div className="app-container">
       <div className="login-card">
@@ -135,7 +141,6 @@ function App() {
 
         <p>Sign in using your organization account.</p>
 
-        {/* Show login button when user is not authenticated. */}
         {!isAuthenticated ? (
           <button onClick={handleLogin} disabled={loading}>
             {loading ? "Connecting to Microsoft..." : "Sign in with Microsoft"}
@@ -143,19 +148,16 @@ function App() {
         ) : (
           <div className="user-section">
 
-            {/* Display signed-in Microsoft account. */}
             <h2>Welcome, {account?.name || account?.username}</h2>
 
             <p>
               <strong>Email:</strong> {account?.username}
             </p>
 
-            {/* Request access to the protected backend API. */}
             <button onClick={handleGetProfile} disabled={loading}>
               {loading ? "Checking API..." : "Access Protected API"}
             </button>
 
-            {/* Sign out from Microsoft. */}
             <button onClick={handleLogout} disabled={loading}>
               Sign Out
             </button>
@@ -163,17 +165,14 @@ function App() {
           </div>
         )}
 
-        {/* Display backend claims response. */}
         {profile && (
           <div className="backend-response">
-
             <h3>Backend Response</h3>
 
             <p>{profile.message}</p>
 
             <h4>Microsoft Entra ID Claims</h4>
 
-            {/* Display all claims in formatted JSON. */}
             <pre
               style={{
                 textAlign: "left",
@@ -189,11 +188,9 @@ function App() {
             >
               {JSON.stringify(profile.claims, null, 2)}
             </pre>
-
           </div>
         )}
 
-        {/* Display authentication or API errors. */}
         {error && (
           <div
             role="alert"
@@ -221,3 +218,4 @@ function App() {
 }
 
 export default App;
+
