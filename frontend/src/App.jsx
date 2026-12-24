@@ -11,7 +11,7 @@ const API_URL = "https://entra-login-api-akshay-cfaed8argxepavcw.indiasouthcentr
 
 // Chatbot configuration for local testing.
 const CHATBOT_SCRIPT_URL = "https://chat-test-fawn.vercel.app/chatbot.js";
-const CHATBOT_PUBLIC_ID = "427fcef6-10d0-4ae1-bfa1-b3f1c762e672";
+const CHATBOT_PUBLIC_ID = "ddfac0db-e2a4-4996-8773-f193edf7a07b";
 
 function App() {
   const { instance, accounts } = useMsal();
